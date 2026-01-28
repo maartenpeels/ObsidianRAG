@@ -1,18 +1,18 @@
 import {App, PluginSettingTab, Setting} from "obsidian";
-import MyPlugin from "./main";
+import ObsidianRAGPlugin from "./main";
 
-export interface MyPluginSettings {
-	mySetting: string;
+export interface ObsidianRAGPluginSettings {
+	backendUrl: string;
 }
 
-export const DEFAULT_SETTINGS: MyPluginSettings = {
-	mySetting: 'default'
+export const DEFAULT_SETTINGS: ObsidianRAGPluginSettings = {
+	backendUrl: 'http://localhost:8000'
 }
 
-export class SampleSettingTab extends PluginSettingTab {
-	plugin: MyPlugin;
+export class ObsidianRAGSettingTab extends PluginSettingTab {
+	plugin: ObsidianRAGPlugin;
 
-	constructor(app: App, plugin: MyPlugin) {
+	constructor(app: App, plugin: ObsidianRAGPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}
@@ -23,13 +23,13 @@ export class SampleSettingTab extends PluginSettingTab {
 		containerEl.empty();
 
 		new Setting(containerEl)
-			.setName('Settings #1')
-			.setDesc('It\'s a secret')
+			.setName('Backend URL')
+			.setDesc('The URL of the backend server')
 			.addText(text => text
-				.setPlaceholder('Enter your secret')
-				.setValue(this.plugin.settings.mySetting)
+				.setPlaceholder('Enter the backend URL')
+				.setValue(this.plugin.settings.backendUrl)
 				.onChange(async (value) => {
-					this.plugin.settings.mySetting = value;
+					this.plugin.settings.backendUrl = value;
 					await this.plugin.saveSettings();
 				}));
 	}
