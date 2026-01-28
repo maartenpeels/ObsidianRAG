@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/maartenpeels/obsidian-rag-backend/internal/rag"
 	"github.com/tmc/langchaingo/llms"
 	"github.com/tmc/langchaingo/llms/openai"
 )
@@ -25,8 +26,9 @@ type chatTurn struct {
 	Content string `json:"content"` // plain text for now
 }
 
-// newChatHandler returns an HTTP handler that streams responses from LM Studio.
-func newChatHandler(generationModel, defaultSystemPrompt string, apiBaseURL string) http.HandlerFunc {
+// newChatHandler returns an HTTP handler that streams responses from LM Studio,
+// augmented with context retrieved from the Obsidian vault via the RAG store.
+func newChatHandler(generationModel, defaultSystemPrompt string, apiBaseURL string, store *rag.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
@@ -53,6 +55,32 @@ func newChatHandler(generationModel, defaultSystemPrompt string, apiBaseURL stri
 		systemPrompt := defaultSystemPrompt
 		if strings.TrimSpace(req.SystemPrompt) != "" {
 			systemPrompt = req.SystemPrompt
+		}
+
+		// Retrieve relevant notes from the RAG store and append them as
+		// [CONTEXT] blocks that match the expected input structure from the
+		// system prompt.
+		const topK = 15
+		var contextPrefix string
+		if store != nil {
+			similar, err := store.QuerySimilar(ctx, req.Message, topK)
+			if err != nil {
+				log.Printf("RAG query failed: %v", err)
+			} else if len(similar) > 0 {
+				var b strings.Builder
+				for _, doc := range similar {
+					filename := doc.Metadata["path"]
+					if filename == "" {
+						filename = doc.ID
+					}
+					b.WriteString("[CONTEXT]\n")
+					b.WriteString(fmt.Sprintf("Note: \"%s\"\n", filename))
+					b.WriteString("Content: ")
+					b.WriteString(doc.Content)
+					b.WriteString("\n[END CONTEXT]\n\n")
+				}
+				contextPrefix = b.String()
+			}
 		}
 
 		opts := []openai.Option{
@@ -82,7 +110,11 @@ func newChatHandler(generationModel, defaultSystemPrompt string, apiBaseURL stri
 
 		// System prompt goes at the top (explicit or default).
 		if systemPrompt != "" {
-			history = append(history, llms.TextParts(llms.ChatMessageTypeSystem, systemPrompt))
+			combined := systemPrompt
+			if contextPrefix != "" {
+				combined = combined + "\n\n" + contextPrefix
+			}
+			history = append(history, llms.TextParts(llms.ChatMessageTypeSystem, combined))
 		}
 
 		// Replay previous turns, if any.
@@ -124,7 +156,7 @@ func newChatHandler(generationModel, defaultSystemPrompt string, apiBaseURL stri
 	}
 }
 
-func serveHTTP(ctx context.Context, addr string, generationModel, defaultSystemPrompt, apiBaseURL string) error {
+func serveHTTP(ctx context.Context, addr string, generationModel, defaultSystemPrompt, apiBaseURL string, store *rag.Store) error {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +173,7 @@ func serveHTTP(ctx context.Context, addr string, generationModel, defaultSystemP
 		if r.Method == http.MethodOptions {
 			return
 		}
-		newChatHandler(generationModel, defaultSystemPrompt, apiBaseURL)(w, r)
+		newChatHandler(generationModel, defaultSystemPrompt, apiBaseURL, store)(w, r)
 	})
 
 	server := &http.Server{

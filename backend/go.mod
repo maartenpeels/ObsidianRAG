@@ -3,6 +3,7 @@ module github.com/maartenpeels/obsidian-rag-backend
 go 1.24.4
 
 require (
+	github.com/philippgille/chromem-go v0.7.0
 	github.com/spf13/cobra v1.10.2
 	github.com/tmc/langchaingo v0.1.14
 )
