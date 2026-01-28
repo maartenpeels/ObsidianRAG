@@ -1,11 +1,11 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
+	"id": "obsidian-rag-plugin",
+	"name": "Obsidian RAG Plugin",
 	"version": "1.0.0",
 	"minAppVersion": "0.15.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
-	"isDesktopOnly": false
+	"description": "Obsidian RAG Plugin Allow you to Chat with your Obsidian Vault",
+	"author": "Maarten Peels",
+	"authorUrl": "https://github.com/maartenpeels",
+	"fundingUrl": "https://github.com/sponsors/maartenpeels",
+	"isDesktopOnly": true
 }
