@@ -1,6 +1,6 @@
-import { Plugin, WorkspaceLeaf} from 'obsidian';
-import {DEFAULT_SETTINGS, ObsidianRAGPluginSettings, ObsidianRAGSettingTab} from "./settings";
-import {RAGChatView, RAG_CHAT_VIEW_TYPE} from "./chatView";
+import { App, Plugin, WorkspaceLeaf } from 'obsidian';
+import { DEFAULT_SETTINGS, ObsidianRAGPluginSettings, ObsidianRAGSettingTab } from "./settings";
+import { RAGChatView, RAG_CHAT_VIEW_TYPE } from "./chatView";
 
 export default class ObsidianRAGPlugin extends Plugin {
 	settings: ObsidianRAGPluginSettings;
@@ -10,7 +10,7 @@ export default class ObsidianRAGPlugin extends Plugin {
 
 		this.registerView(
 			RAG_CHAT_VIEW_TYPE,
-			(leaf: WorkspaceLeaf) => new RAGChatView(leaf),
+			(leaf: WorkspaceLeaf) => new RAGChatView(leaf, this.app as App, this),
 		);
 
 		this.app.workspace.onLayoutReady(() => {
