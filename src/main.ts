@@ -1,5 +1,6 @@
-import {App, Modal, Notice, Plugin} from 'obsidian';
+import { Plugin, WorkspaceLeaf} from 'obsidian';
 import {DEFAULT_SETTINGS, ObsidianRAGPluginSettings, ObsidianRAGSettingTab} from "./settings";
+import {RAGChatView, RAG_CHAT_VIEW_TYPE} from "./chatView";
 
 export default class ObsidianRAGPlugin extends Plugin {
 	settings: ObsidianRAGPluginSettings;
@@ -7,30 +8,37 @@ export default class ObsidianRAGPlugin extends Plugin {
 	async onload() {
 		await this.loadSettings();
 
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('chat', 'Obsidian RAG', (evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('Obsidian RAG Plugin');
+		this.registerView(
+			RAG_CHAT_VIEW_TYPE,
+			(leaf: WorkspaceLeaf) => new RAGChatView(leaf),
+		);
+
+		this.app.workspace.onLayoutReady(() => {
+			this.activateChatView();
 		});
 
-		// This adds a status bar item to the bottom of the app.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Obsidian RAG Plugin');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-obsidian-rag-modal',
-			name: 'Open Obsidian RAG Modal',
-			callback: () => {
-				new ObsidianRAGModal(this.app).open();
-			}
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
 		this.addSettingTab(new ObsidianRAGSettingTab(this.app, this));
 	}
 
 	onunload() {
+	}
+
+	private async activateChatView() {
+		const {workspace} = this.app;
+
+		let leaf = workspace.getLeavesOfType(RAG_CHAT_VIEW_TYPE)[0];
+		if (!leaf) {
+			leaf = workspace.getRightLeaf(false) as WorkspaceLeaf | undefined;
+			if (!leaf) {
+				return;
+			}
+			await leaf.setViewState({
+				type: RAG_CHAT_VIEW_TYPE,
+				active: true,
+			});
+		}
+
+		workspace.revealLeaf(leaf);
 	}
 
 	async loadSettings() {
@@ -39,21 +47,5 @@ export default class ObsidianRAGPlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
-	}
-}
-
-class ObsidianRAGModal extends Modal {
-	constructor(app: App) {
-		super(app);
-	}
-
-	onOpen() {
-		let {contentEl} = this;
-		contentEl.setText('Obsidian RAG Plugin');
-	}
-
-	onClose() {
-		const {contentEl} = this;
-		contentEl.empty();
 	}
 }

@@ -1,8 +1,98 @@
-/*
+.rag-chat-view {
+	padding: 12px;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	box-sizing: border-box;
+	gap: 8px;
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.rag-chat-header {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
 
-If your plugin does not need CSS, delete this file.
+.rag-chat-header h2 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+}
 
-*/
+.rag-chat-body {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 0;
+}
+
+.rag-chat-messages {
+	flex: 1;
+	min-height: 0;
+	border-radius: 6px;
+	border: 1px solid var(--background-modifier-border);
+	padding: 8px;
+	overflow-y: auto;
+	background-color: var(--background-secondary);
+}
+
+.rag-chat-empty {
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	font-size: 12px;
+	opacity: 0.7;
+	padding: 8px;
+}
+
+.rag-chat-input-area {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.rag-chat-input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 6px 8px;
+	border-radius: 6px;
+	border: 1px solid var(--background-modifier-border);
+	resize: vertical;
+	min-height: 48px;
+	max-height: 120px;
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.rag-chat-input:focus {
+	outline: none;
+	border-color: var(--interactive-accent);
+	box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.rag-chat-controls {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.rag-chat-send-button {
+	padding: 4px 10px;
+	border-radius: 4px;
+	border: none;
+	font-size: 12px;
+	cursor: default;
+	color: var(--text-muted);
+	background-color: var(--background-modifier-border);
+}
+
+.rag-chat-send-button:disabled {
+	opacity: 0.7;
+	cursor: not-allowed;
+}
+
+.rag-chat-bottom-spacer {
+	height: 20px;
+}
