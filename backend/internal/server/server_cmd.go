@@ -9,11 +9,12 @@ import (
 )
 
 var (
-	serverAddr            string
-	serverEmbeddingModel  string
-	serverGenerationModel string
-	serverSystemPrompt    string
-	serverAPIBaseURL      string
+	serverAddr              string
+	serverEmbeddingModel    string
+	serverGenerationModel   string
+	serverSystemPrompt      string
+	serverAPIBaseURL        string
+	serverObsidianVaultPath string
 )
 
 func init() {
@@ -30,6 +31,7 @@ func init() {
 	serverCmd.Flags().StringVar(&serverEmbeddingModel, "embedding-model", "lmstudio", "Model name served by LM Studio used for generating embeddings")
 	serverCmd.Flags().StringVar(&serverGenerationModel, "generation-model", "lmstudio", "Model name served by LM Studio used for generating responses")
 	serverCmd.Flags().StringVar(&serverSystemPrompt, "system-prompt", "You are a helpful assistant for Obsidian notes.", "System prompt to guide the assistant behavior")
+	serverCmd.Flags().StringVar(&serverObsidianVaultPath, "obsidian-vault-path", "~/Documents/Obsidian Vault", "Path to the Obsidian vault")
 	serverCmd.Flags().StringVar(&serverAPIBaseURL, "api-base-url", "http://localhost:1234/v1", "LM Studio OpenAI-compatible base URL")
 
 	cli.RootCmd.AddCommand(serverCmd)
@@ -41,5 +43,8 @@ func runServer(ctx context.Context) error {
 	}
 
 	fmt.Printf("Serving backend on %s (embedding-model=%s, generation-model=%s, baseURL=%s)\n", serverAddr, serverEmbeddingModel, serverGenerationModel, serverAPIBaseURL)
-	return serveHTTP(ctx, serverAddr, serverEmbeddingModel, serverGenerationModel, serverSystemPrompt, serverAPIBaseURL)
+
+	// TODO: Load / Update / Save embeddings. Watch the obsidian vault for changes.
+
+	return serveHTTP(ctx, serverAddr, serverGenerationModel, serverSystemPrompt, serverAPIBaseURL)
 }
