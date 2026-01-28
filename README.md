@@ -1,90 +1,150 @@
-# Obsidian Sample Plugin
+# Obsidian RAG Plugin
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Chat with your Obsidian vault using **retrieval-augmented generation (RAG)**.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+This repository contains:
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and output 'click' to the console.
-- Registers a global interval which logs 'setInterval' to the console.
+- **Obsidian desktop plugin** (TypeScript, bundled with esbuild)
+- **Local backend** (Go) that indexes your vault into a local vector store and streams responses from an OpenAI-compatible LLM endpoint (LM Studio by default)
 
-## First time developing plugins?
+## What you get
 
-Quick starting guide for new plugin devs:
+- **A dedicated chat view** (“RAG Chat”) that opens in the right sidebar.
+- **Multi-turn chat** (conversation history is sent to the backend each request).
+- **Streaming responses** from the backend.
+- **Local indexing** of your Markdown notes into a persistent vector store (backend).
+- **Configurable backend URL** in **Settings → Obsidian RAG Plugin**.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `pnpm i` in the command line under your repo folder.
-- Run `pnpm run dev` to compile your plugin from `main.ts` to `main.js`.
-- Make changes to `main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `pnpm update` in the command line under your repo folder.
+## Architecture (high level)
 
-## Releasing new releases
+- The plugin UI sends `POST /chat` to the backend configured in settings (`backendUrl`, default `http://localhost:8000`).
+- The backend:
+  - scans your vault for Markdown files (`.md`, `.markdown`), chunks them, and embeds them
+  - stores embeddings in a local persistent vector DB
+  - retrieves relevant chunks for each user message and injects them as `[CONTEXT] ... [END CONTEXT]` blocks
+  - streams the model output back to the plugin as plain text
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+## Requirements
 
-> You can simplify the version bump process by running `pnpm version patch`, `pnpm version minor` or `pnpm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+- **Obsidian desktop** (this plugin is desktop-only today)
+- **Node.js** (current LTS recommended) + **pnpm**
+- **Go** (for the backend)
+- **An OpenAI-compatible LLM endpoint**
+  - Recommended: **LM Studio** running locally with its OpenAI-compatible server enabled (default base URL: `http://localhost:1234/v1`)
 
-## Adding your plugin to the community plugin list
+## Quickstart (local LM Studio)
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+### 1) Start LM Studio’s server
 
-## How to use
+- Enable LM Studio’s **OpenAI-compatible server**.
+- Ensure the server is reachable at `http://localhost:1234/v1`.
+- Load/download models that match (or update the backend flags to match your setup):
+  - **Embedding model** (default): `text-embedding-nomic-embed-text-v2`
+  - **Generation model** (default): `meta-llama-3.1-8b-instruct`
 
-- Clone this repo.
-- Make sure your NodeJS is at least v16 (`node --version`).
-- `pnpm i` or `yarn` to install dependencies.
-- `pnpm run dev` to start compilation in watch mode.
+### 2) Run the backend
 
-## Manually installing the plugin
+From this repo:
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code. 
-- This project already has eslint preconfigured, you can invoke a check by running`pnpm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-    "fundingUrl": "https://buymeacoffee.com"
-}
+```bash
+cd backend
+go run . serve --obsidian-vault-path "/absolute/path/to/your/Vault"
 ```
 
-If you have multiple URLs, you can also do:
+Useful flags:
 
-```json
-{
-    "fundingUrl": {
-        "Buy Me a Coffee": "https://buymeacoffee.com",
-        "GitHub Sponsor": "https://github.com/sponsors",
-        "Patreon": "https://www.patreon.com/"
-    }
-}
+```bash
+go run . serve \
+  --addr ":8000" \
+  --api-base-url "http://localhost:1234/v1" \
+  --embedding-model "text-embedding-nomic-embed-text-v2" \
+  --generation-model "meta-llama-3.1-8b-instruct"
 ```
 
-## API Documentation
+Health check:
 
-See https://docs.obsidian.md
+```bash
+curl http://localhost:8000/health
+```
+
+### 3) Build the plugin
+
+From the repo root:
+
+```bash
+pnpm install
+pnpm run build
+```
+
+### 4) Install into your vault for testing
+
+Copy these release artifacts into:
+
+`<Vault>/.obsidian/plugins/<plugin-id>/`
+
+- `main.js`
+- `manifest.json`
+- `styles.css` (optional)
+
+The current plugin id is in `manifest.json` as `obsidian-rag-plugin`, so your folder should typically be:
+
+`<Vault>/.obsidian/plugins/obsidian-rag-plugin/`
+
+Reload Obsidian and enable the plugin in **Settings → Community plugins**.
+
+### 5) Configure the backend URL
+
+In **Settings → Obsidian RAG Plugin**, set:
+
+- **Backend URL**: `http://localhost:8000`
+
+The “RAG Chat” view should open automatically on launch.
+
+## Usage
+
+- Type your message in the chat textarea and press **Send**.
+- Shortcut: **Cmd/Ctrl + Enter** sends a message.
+- Use the **+** button to start a new chat (clears local UI history).
+
+## Data, privacy, and security notes
+
+- **Vault access**: the backend reads Markdown files from the vault path you pass via `--obsidian-vault-path`.
+- **What gets sent to the model**: your prompt, your chat history, and retrieved note chunks (as `[CONTEXT]` blocks).
+- **Local by default (recommended)**: when using LM Studio locally, your data stays on your machine.
+- **If you point `--api-base-url` to a remote provider**, note content may be transmitted to that provider. Only do this if you understand and accept the privacy implications.
+- **No telemetry**: this repo does not include analytics/telemetry code.
+
+## Known limitations (current)
+
+- **Desktop-only**: the plugin uses desktop-only assumptions and is marked `isDesktopOnly: true`.
+- **Backend persistence path**: the backend currently persists its index under:
+  - `<Vault>/.obsidian/plugins/ObsidianRAG/index`
+  - If your plugin folder name differs, you may want to adjust this in code (see `backend/internal/server/server_cmd.go`).
+- **Simple watcher**: the backend uses periodic rescans (not filesystem events).
+
+## Development
+
+### Plugin (TypeScript)
+
+```bash
+pnpm install
+pnpm run dev
+```
+
+### Backend (Go)
+
+```bash
+cd backend
+go run . serve --obsidian-vault-path "/absolute/path/to/your/Vault"
+```
+
+## Contributing
+
+Issues and pull requests are welcome. If you’re proposing a behavioral change, please include:
+
+- a short description of the desired UX
+- how you tested it (vault size, LM Studio model, OS)
+
+## License
+
+See `LICENSE`.
