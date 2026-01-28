@@ -1,4 +1,4 @@
-import { App, ItemView, WorkspaceLeaf, Notice, setIcon } from "obsidian";
+import { App, ItemView, WorkspaceLeaf, Notice, setIcon, MarkdownRenderer } from "obsidian";
 import ObsidianRAGPlugin from "./main";
 
 export const RAG_CHAT_VIEW_TYPE = "obsidian-rag-chat-view";
@@ -8,6 +8,7 @@ export class RAGChatView extends ItemView {
 	private history: { role: "system" | "user" | "assistant"; content: string }[] = [];
 	private messagesContainer: HTMLElement | null = null;
 	private emptyStateEl: HTMLElement | null = null;
+	private isStreaming = false;
 
 	constructor(leaf: WorkspaceLeaf, app: App, plugin: ObsidianRAGPlugin) {
 		super(leaf);
@@ -28,7 +29,6 @@ export class RAGChatView extends ItemView {
 	}
 
 	async onOpen() {
-		// Reset state when the view is opened.
 		this.history = [];
 		this.messagesContainer = null;
 		this.emptyStateEl = null;
@@ -78,14 +78,23 @@ export class RAGChatView extends ItemView {
 		sendButton.disabled = true;
 
 		textarea.addEventListener("input", () => {
+			if (this.isStreaming) {
+				return;
+			}
 			sendButton.disabled = textarea.value.trim().length === 0;
 		});
 
-		sendButton.addEventListener("click", async () => {
+		const sendMessage = async () => {
+			if (this.isStreaming) {
+				return;
+			}
+
 			const text = textarea.value.trim();
 			if (!text) {
 				return;
 			}
+
+			this.isStreaming = true;
 			textarea.value = "";
 			sendButton.disabled = true;
 
@@ -102,7 +111,19 @@ export class RAGChatView extends ItemView {
 				console.error(err);
 				new Notice("Error contacting backend. See console for details.");
 			} finally {
-				sendButton.disabled = false;
+				this.isStreaming = false;
+				sendButton.disabled = textarea.value.trim().length === 0;
+			}
+		};
+
+		sendButton.addEventListener("click", () => {
+			void sendMessage();
+		});
+
+		textarea.addEventListener("keydown", (event: KeyboardEvent) => {
+			if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+				event.preventDefault();
+				void sendMessage();
 			}
 		});
 
@@ -136,7 +157,7 @@ export class RAGChatView extends ItemView {
 			return;
 		}
 
-		const response = await fetch(`${backendUrl}/chat`, {
+		const fetchPromise = fetch(`${backendUrl}/chat`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
@@ -144,20 +165,28 @@ export class RAGChatView extends ItemView {
 			body: JSON.stringify({
 				message: prompt,
 				history: this.history,
-				model: this.plugin.settings.model,
 			}),
 		});
 
+		const assistantEl = messagesContainer.createDiv({
+			cls: "rag-chat-message rag-chat-message-assistant rag-chat-message-loading",
+		});
+		const bubble = assistantEl.createDiv({
+			cls: "rag-chat-message-bubble rag-chat-message-bubble-loading",
+		});
+		const spinner = bubble.createDiv({
+			cls: "rag-chat-spinner",
+		});
+		const loadingText = bubble.createDiv({
+			cls: "rag-chat-loading-text",
+			text: "Thinking…",
+		});
+		messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+		const response = await fetchPromise;
 		if (!response.ok || !response.body) {
 			throw new Error(`Backend error: ${response.status} ${response.statusText}`);
 		}
-
-		const assistantEl = messagesContainer.createDiv({
-			cls: "rag-chat-message rag-chat-message-assistant",
-		});
-		const bubble = assistantEl.createDiv({
-			cls: "rag-chat-message-bubble",
-		});
 
 		const reader = response.body.getReader();
 		const decoder = new TextDecoder("utf-8");
@@ -167,18 +196,24 @@ export class RAGChatView extends ItemView {
 			const { done, value } = await reader.read();
 			if (done) break;
 			buffer += decoder.decode(value, { stream: true });
-			bubble.setText(buffer);
 			messagesContainer.scrollTop = messagesContainer.scrollHeight;
 		}
 
-		// Final flush
 		buffer += decoder.decode(undefined, { stream: false });
-		if (buffer.length > 0) {
-			bubble.setText(buffer);
-		}
 
 		if (buffer.trim().length > 0) {
+			assistantEl.removeClass("rag-chat-message-loading");
+			bubble.removeClass("rag-chat-message-bubble-loading");
+			bubble.empty();
+
+			const activeFile = this.app.workspace.getActiveFile();
+			const sourcePath = activeFile?.path ?? "";
+
+			await MarkdownRenderer.renderMarkdown(buffer, bubble, sourcePath, this);
 			this.history.push({ role: "assistant", content: buffer });
+		} else {
+            spinner.detach();
+            loadingText.setText("No response received from the model.");
 		}
 	}
 

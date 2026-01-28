@@ -37,6 +37,67 @@
 	background-color: var(--background-secondary);
 }
 
+.rag-chat-message {
+	display: flex;
+	margin-bottom: 6px;
+}
+
+.rag-chat-message-user {
+	justify-content: flex-end;
+}
+
+.rag-chat-message-assistant {
+	justify-content: flex-start;
+}
+
+.rag-chat-message-bubble {
+	max-width: 80%;
+	padding: 6px 10px;
+	border-radius: 10px;
+	font-size: 13px;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+}
+
+.rag-chat-message-user .rag-chat-message-bubble {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent, var(--text-normal));
+}
+
+.rag-chat-message-assistant .rag-chat-message-bubble {
+	background-color: var(--background-primary-alt, var(--background-primary));
+	border: 1px solid var(--background-modifier-border);
+}
+
+.rag-chat-spinner {
+	width: 14px;
+	height: 14px;
+	margin-right: 6px;
+	border-radius: 50%;
+	border: 2px solid var(--background-modifier-border);
+	border-top-color: var(--text-accent, var(--interactive-accent));
+	animation: rag-chat-spin 0.9s linear infinite;
+}
+
+.rag-chat-message-bubble-loading {
+	display: flex;
+	align-items: center;
+}
+
+.rag-chat-loading-text {
+	font-size: 12px;
+}
+
+@keyframes rag-chat-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 .rag-chat-empty {
 	height: 100%;
 	display: flex;
@@ -83,9 +144,9 @@
 	border-radius: 4px;
 	border: none;
 	font-size: 12px;
-	cursor: default;
-	color: var(--text-muted);
-	background-color: var(--background-modifier-border);
+	cursor: pointer;
+	color: var(--text-on-accent, var(--text-normal));
+	background-color: var(--interactive-accent);
 }
 
 .rag-chat-send-button:disabled {
