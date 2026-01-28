@@ -1,9 +1,10 @@
-package main
+package server
 
 import (
 	"context"
 	"fmt"
 
+	"github.com/maartenpeels/obsidian-rag-backend/internal/cli"
 	"github.com/spf13/cobra"
 )
 
@@ -29,7 +30,7 @@ func init() {
 	serverCmd.Flags().StringVar(&serverSystemPrompt, "system-prompt", "You are a helpful assistant for Obsidian notes.", "System prompt to guide the assistant behavior")
 	serverCmd.Flags().StringVar(&serverAPIBaseURL, "api-base-url", "http://localhost:1234/v1", "LM Studio OpenAI-compatible base URL")
 
-	rootCmd.AddCommand(serverCmd)
+	cli.RootCmd.AddCommand(serverCmd)
 }
 
 func runServer(ctx context.Context) error {

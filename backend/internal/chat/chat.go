@@ -1,4 +1,4 @@
-package main
+package chat
 
 import (
 	"bufio"
@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/maartenpeels/obsidian-rag-backend/internal/cli"
 	"github.com/spf13/cobra"
 	"github.com/tmc/langchaingo/llms"
 	"github.com/tmc/langchaingo/llms/openai"
@@ -33,7 +34,7 @@ func init() {
 	chatCmd.Flags().StringVar(&apiBaseURL, "api-base-url", "http://localhost:1234/v1", "LM Studio OpenAI-compatible base URL")
 	chatCmd.Flags().StringVar(&systemPrompt, "system-prompt", "You are a helpful assistant for Obsidian notes. Only answer with context in the notes, or if partially included. Reply with 'I don't know' if you don't have the information.", "System prompt to guide the assistant behavior")
 
-	rootCmd.AddCommand(chatCmd)
+	cli.RootCmd.AddCommand(chatCmd)
 }
 
 func runChat(ctx context.Context) error {
