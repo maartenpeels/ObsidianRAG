@@ -9,10 +9,11 @@ import (
 )
 
 var (
-	serverAddr         string
-	serverModel        string
-	serverSystemPrompt string
-	serverAPIBaseURL   string
+	serverAddr            string
+	serverEmbeddingModel  string
+	serverGenerationModel string
+	serverSystemPrompt    string
+	serverAPIBaseURL      string
 )
 
 func init() {
@@ -26,7 +27,8 @@ func init() {
 	}
 
 	serverCmd.Flags().StringVar(&serverAddr, "addr", ":8000", "HTTP listen address")
-	serverCmd.Flags().StringVar(&serverModel, "model", "lmstudio", "Model name served by LM Studio")
+	serverCmd.Flags().StringVar(&serverEmbeddingModel, "embedding-model", "lmstudio", "Model name served by LM Studio used for generating embeddings")
+	serverCmd.Flags().StringVar(&serverGenerationModel, "generation-model", "lmstudio", "Model name served by LM Studio used for generating responses")
 	serverCmd.Flags().StringVar(&serverSystemPrompt, "system-prompt", "You are a helpful assistant for Obsidian notes.", "System prompt to guide the assistant behavior")
 	serverCmd.Flags().StringVar(&serverAPIBaseURL, "api-base-url", "http://localhost:1234/v1", "LM Studio OpenAI-compatible base URL")
 
@@ -38,6 +40,6 @@ func runServer(ctx context.Context) error {
 		serverAPIBaseURL = "http://localhost:1234/v1"
 	}
 
-	fmt.Printf("Serving backend on %s (model=%s, baseURL=%s)\n", serverAddr, serverModel, serverAPIBaseURL)
-	return serveHTTP(ctx, serverAddr, serverModel, serverSystemPrompt, serverAPIBaseURL)
+	fmt.Printf("Serving backend on %s (embedding-model=%s, generation-model=%s, baseURL=%s)\n", serverAddr, serverEmbeddingModel, serverGenerationModel, serverAPIBaseURL)
+	return serveHTTP(ctx, serverAddr, serverEmbeddingModel, serverGenerationModel, serverSystemPrompt, serverAPIBaseURL)
 }

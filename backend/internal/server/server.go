@@ -26,7 +26,7 @@ type chatTurn struct {
 }
 
 // newChatHandler returns an HTTP handler that streams responses from LM Studio.
-func newChatHandler(defaultModel, defaultSystemPrompt string, apiBaseURL string) http.HandlerFunc {
+func newChatHandler(embeddingModel, generationModel, defaultSystemPrompt string, apiBaseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
@@ -45,7 +45,7 @@ func newChatHandler(defaultModel, defaultSystemPrompt string, apiBaseURL string)
 			return
 		}
 
-		modelName := defaultModel
+		modelName := generationModel
 		if strings.TrimSpace(req.Model) != "" {
 			modelName = req.Model
 		}
@@ -124,7 +124,7 @@ func newChatHandler(defaultModel, defaultSystemPrompt string, apiBaseURL string)
 	}
 }
 
-func serveHTTP(ctx context.Context, addr string, defaultModel, defaultSystemPrompt, apiBaseURL string) error {
+func serveHTTP(ctx context.Context, addr string, embeddingModel, generationModel, defaultSystemPrompt, apiBaseURL string) error {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +141,7 @@ func serveHTTP(ctx context.Context, addr string, defaultModel, defaultSystemProm
 		if r.Method == http.MethodOptions {
 			return
 		}
-		newChatHandler(defaultModel, defaultSystemPrompt, apiBaseURL)(w, r)
+		newChatHandler(embeddingModel, generationModel, defaultSystemPrompt, apiBaseURL)(w, r)
 	})
 
 	server := &http.Server{
